@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мои звонки</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    body { font-family: sans-serif; max-width: 400px; margin: 40px auto; padding: 20px; text-align: center; }
+    input, button { width: 100%; padding: 12px; margin: 8px 0; font-size: 16px; box-sizing: border-box; }
+    button { background: #007bff; color: white; border: none; border-radius: 6px; cursor: pointer; }
+    button.end { background: #dc3545; }
+    .box { background: #f4f4f4; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+  </style>
+</head>
+<body>
+
+  <h2>Аудиозвонки</h2>
+
+  <div class="box">
+    <div>Ваш ID для звонков:</div>
+    <strong id="my-id">Загрузка...</strong>
+  </div>
+
+  <input type="text" id="peer-id-input" placeholder="Введите ID собеседника">
+  <button onclick="startCall()">Позвонить</button>
+  <button class="end" onclick="endCall()">Сбросить</button>
+
+  <p id="status">Статус: ожидание</p>
+  <audio id="remote-audio" autoplay></audio>
+
+  <script>
+    const peer = new Peer();
+    let currentCall = null;
+    let localStream = null;
+
+    // Получаем свой ID
+    peer.on('open', id => {
+      document.getElementById('my-id').textContent = id;
+    });
+
+    // Обработка входящего звонка
+    peer.on('call', async call => {
+      document.getElementById('status').textContent = 'Входящий звонок...';
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      call.answer(localStream);
+      setupCallEvents(call);
+    });
+
+    // Исходящий звонок
+    async function startCall() {
+      const remoteId = document.getElementById('peer-id-input').value.trim();
+      if (!remoteId) return alert('Введите ID собеседника');
+
+      document.getElementById('status').textContent = 'Вызов...';
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const call = peer.call(remoteId, localStream);
+      setupCallEvents(call);
+    }
+
+    // Подключение звука
+    function setupCallEvents(call) {
+      currentCall = call;
+      call.on('stream', remoteStream => {
+        document.getElementById('status').textContent = 'Разговор идет';
+        document.getElementById('remote-audio').srcObject = remoteStream;
+      });
+      call.on('close', () => endCall());
+    }
+
+    // Завершение звонка
+    function endCall() {
+      if (currentCall) currentCall.close();
+      if (localStream) localStream.getTracks().forEach(track => track.stop());
+      document.getElementById('status').textContent = 'Звонок завершен';
+    }
+  </script>
+</body>
+</html>
