@@ -1,6 +1,7 @@
 {
   "name": "Прямые звонки",
   "short_name": "Звонки",
+  "description": "Прямые аудиозвонки",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#f9f9f9",
@@ -8,7 +9,7 @@
   "icons": [
     {
       "src": "IMG-20251014-WA0018.jpg",
-      "sizes": "512x512",
+      "sizes": "any",
       "type": "image/jpeg"
     }
   ]
