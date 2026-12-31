@@ -100,8 +100,6 @@
     .btn-mute { background: #334155; }
     .btn-mute.muted { background: var(--warning); color: #000; }
     .controls { display: flex; gap: 10px; margin-bottom: 12px; }
-
-    /* Стили чата */
     #chat-box {
       height: 180px;
       overflow-y: auto;
@@ -157,9 +155,8 @@
     <button class="btn-red" onclick="location.reload()">Сброс</button>
   </div>
 
-  <!-- Блок чата -->
   <div class="card">
-    <div class="card-title">Чат (работает после соединения)</div>
+    <div class="card-title">Чат (после соединения)</div>
     <div id="chat-box"></div>
     <div class="row" style="margin-bottom: 0;">
       <input type="text" id="chat-input" placeholder="Написать сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
@@ -167,7 +164,6 @@
     </div>
   </div>
 
-  <!-- Блок 1 -->
   <div class="card">
     <div class="card-title">1. Позвонить другу</div>
     <button class="btn-blue" onclick="createOffer()">Создать код вызова</button>
@@ -182,7 +178,6 @@
     <button class="btn-blue" onclick="acceptAnswer()">Соединить</button>
   </div>
 
-  <!-- Блок 2 -->
   <div class="card">
     <div class="card-title">2. Принять звонок</div>
     <div class="row">
@@ -208,14 +203,12 @@
     let timerInterval = null;
     let seconds = 0;
 
-    // Запрос разрешения на системные уведомления при первом клике
     function requestNotifyPermission() {
       if ('Notification' in window && Notification.permission === 'default') {
         Notification.requestPermission();
       }
     }
 
-    // Встроенный звуковой сигнал уведомления (без внешних файлов)
     function playNotifySound() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -234,7 +227,6 @@
       if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
     }
 
-    // Показ уведомления при новом сообщении
     function notifyNewMessage(text) {
       playNotifySound();
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
@@ -242,7 +234,6 @@
       }
     }
 
-    // Настройка канала чата
     function setupDataChannel(channel) {
       dataChannel = channel;
       dataChannel.onopen = () => setStatus('Связь и чат активны!');
@@ -252,7 +243,6 @@
       };
     }
 
-    // Прием канала чата от звонящего
     pc.ondatachannel = e => setupDataChannel(e.channel);
 
     function sendMessage() {
@@ -318,3 +308,79 @@
       }
     }
 
+    function waitIce() {
+      return new Promise(resolve => {
+        if (pc.iceGatheringState === 'complete') return resolve();
+        const timer = setTimeout(resolve, 1500);
+        pc.onicegatheringstatechange = () => {
+          if (pc.iceGatheringState === 'complete') {
+            clearTimeout(timer);
+            resolve();
+
+            }
+};
+});
+}
+async function createOffer() {
+try {
+requestNotifyPermission();
+setStatus('Запрос микрофона...');
+await initMic();
+setupDataChannel(pc.createDataChannel('chat'));
+setStatus('Генерация кода...');
+const offer = await pc.createOffer();
+await pc.setLocalDescription(offer);
+await waitIce();
+document.getElementById('offer-out').value = btoa(JSON.stringify(pc.localDescription));
+setStatus('Код готов! Отправьте другу');
+} catch (e) {
+setStatus('Ошибка: ' + e.message);
+}
+}
+async function createAnswer() {
+try {
+requestNotifyPermission();
+const raw = document.getElementById('offer-in').value.trim();
+if (!raw) return alert('Вставьте код от друга!');
+setStatus('Создание ответа...');
+await initMic();
+await pc.setRemoteDescription(JSON.parse(atob(raw)));
+const answer = await pc.createAnswer();
+await pc.setLocalDescription(answer);
+await waitIce();
+document.getElementById('answer-out').value = btoa(JSON.stringify(pc.localDescription));
+setStatus('Ответ готов! Отправьте обратно');
+} catch (e) {
+setStatus('Ошибка: ' + e.message);
+}
+}
+async function acceptAnswer() {
+try {
+const raw = document.getElementById('answer-in').value.trim();
+if (!raw) return alert('Вставьте ответ от друга!');
+await pc.setRemoteDescription(JSON.parse(atob(raw)));
+setStatus('Соединение установлено!');
+} catch (e) {
+setStatus('Ошибка: ' + e.message);
+}
+}
+function setStatus(text) {
+document.getElementById('status').textContent = text;
+}
+function copyText(id) {
+const el = document.getElementById(id);
+if (!el.value) return;
+navigator.clipboard.writeText(el.value);
+setStatus('Скопировано в буфер!');
+}
+async function pasteText(id) {
+try {
+const text = await navigator.clipboard.readText();
+document.getElementById(id).value = text;
+setStatus('Код вставлен!');
+} catch (e) {
+alert('Разрешите вставку из буфера или вставьте вручную');
+}
+}  </script>
+</body>
+</html>
