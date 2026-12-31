@@ -43,10 +43,7 @@
 
   <script>
     const pc = new RTCPeerConnection({
-      iceServers: [
-        { urls: 'stun:stun.yandex.ru:3478' },
-        { urls: 'stun:https://google.com' }
-      ]
+      iceServers: [{ urls: 'stun:stun.yandex.ru:3478' }]
     });
 
     pc.ontrack = e => {
