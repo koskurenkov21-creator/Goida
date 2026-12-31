@@ -2,49 +2,160 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Прямые звонки</title>
-  <style>
-    body { font-family: sans-serif; max-width: 420px; margin: 20px auto; padding: 15px; background: #f9f9f9; }
-    h2 { text-align: center; margin-top: 0; }
-    .card { background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); margin-bottom: 15px; }
-    textarea { width: 100%; height: 70px; margin: 8px 0; padding: 8px; box-sizing: border-box; font-size: 12px; border-radius: 6px; border: 1px solid #ccc; }
-    button { width: 100%; padding: 12px; margin: 5px 0; font-size: 15px; border: none; border-radius: 6px; cursor: pointer; color: white; font-weight: bold; }
-    .btn-blue { background: #007bff; }
-    .btn-green { background: #28a745; }
-    .btn-red { background: #dc3545; }
-    #status { text-align: center; font-weight: bold; color: #333; margin: 10px 0; }
-  </style>
-    <link rel="manifest" href="manifest.json">
+  <link rel="manifest" href="manifest.json">
   <script>
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
     }
   </script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --input: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .header {
+      text-align: center;
+      padding: 12px 0 18px;
+    }
+    .header h2 { margin: 0 0 6px; font-size: 22px; }
+    .status-badge {
+      display: inline-block;
+      background: var(--card);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      color: var(--muted);
+      border: 1px solid #334155;
+    }
+    .status-badge.active {
+      color: #34d399;
+      border-color: #059669;
+      background: rgba(16, 185, 129, 0.1);
+    }
+    #timer {
+      font-size: 28px;
+      font-weight: 700;
+      text-align: center;
+      margin: 8px 0 16px;
+      font-variant-numeric: tabular-nums;
+      display: none;
+    }
+    .card {
+      background: var(--card);
+      padding: 16px;
+      border-radius: 16px;
+      margin-bottom: 14px;
+      border: 1px solid #334155;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+      margin: 8px 0;
+    }
+    input {
+      flex: 1;
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 13px;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); }
+    button {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:active { opacity: 0.8; }
+    .btn-small {
+      width: auto;
+      padding: 0 14px;
+      font-size: 13px;
+      background: #334155;
+    }
+    .btn-blue { background: var(--primary); }
+    .btn-green { background: var(--success); }
+    .btn-red { background: var(--danger); }
+    .btn-mute { background: #334155; margin-bottom: 10px; }
+    .btn-mute.muted { background: var(--warning); color: #000; }
+    .controls { display: flex; gap: 10px; margin-top: 8px; }
+  </style>
 </head>
 <body>
 
-  <h2>Прямой аудиозвонок</h2>
-  <div id="status">Статус: готов к работе</div>
+  <div class="header">
+    <h2>Прямые звонки</h2>
+    <div id="status" class="status-badge">Готов к работе</div>
+  </div>
+
+  <div id="timer">00:00</div>
 
   <div class="card">
-    <strong>Шаг 1. Вы звоните (Создатель):</strong>
-    <button class="btn-blue" onclick="createOffer()">1. Создать код вызова</button>
-    <textarea id="offer-out" placeholder="Здесь появится ваш код — скопируйте и отправьте другу" readonly></textarea>
-    <button class="btn-green" onclick="copyText('offer-out')">Скопировать код вызова</button>
-    <textarea id="answer-in" placeholder="Вставьте сюда ответный код от друга"></textarea>
-    <button class="btn-blue" onclick="acceptAnswer()">3. Соединить</button>
+    <div class="card-title">1. Позвонить другу</div>
+    <button class="btn-blue" onclick="createOffer()">Создать код вызова</button>
+    <div class="row">
+      <input type="text" id="offer-out" placeholder="Ваш код появится здесь" readonly>
+      <button class="btn-small btn-green" onclick="copyText('offer-out')">Копия</button>
+    </div>
+    <div class="row">
+      <input type="text" id="answer-in" placeholder="Ответный код друга">
+      <button class="btn-small" onclick="pasteText('answer-in')">Вставить</button>
+    </div>
+    <button class="btn-blue" onclick="acceptAnswer()">Соединить</button>
   </div>
 
   <div class="card">
-    <strong>Шаг 2. Вам звонят (Собеседник):</strong>
-    <textarea id="offer-in" placeholder="Вставьте сюда код вызова от друга"></textarea>
-    <button class="btn-blue" onclick="createAnswer()">2. Принять и создать ответ</button>
-    <textarea id="answer-out" placeholder="Здесь появится ответ — отправьте его другу" readonly></textarea>
-    <button class="btn-green" onclick="copyText('answer-out')">Скопировать ответ</button>
+    <div class="card-title">2. Принять звонок</div>
+    <div class="row">
+      <input type="text" id="offer-in" placeholder="Код вызова от друга">
+      <button class="btn-small" onclick="pasteText('offer-in')">Вставить</button>
+    </div>
+    <button class="btn-blue" onclick="createAnswer()">Принять и создать ответ</button>
+    <div class="row">
+      <input type="text" id="answer-out" placeholder="Ваш ответ появится здесь" readonly>
+      <button class="btn-small btn-green" onclick="copyText('answer-out')">Копия</button>
+    </div>
   </div>
 
-  <button class="btn-red" onclick="location.reload()">Сбросить звонок</button>
+  <div class="controls">
+    <button id="mute-btn" class="btn-mute" onclick="toggleMute()">Микрофон: ВКЛ</button>
+    <button class="btn-red" onclick="location.reload()">Сброс</button>
+  </div>
+
   <audio id="remote-audio" autoplay playsinline></audio>
 
   <script>
@@ -52,14 +163,48 @@
       iceServers: [{ urls: 'stun:stun.yandex.ru:3478' }]
     });
 
+    let localStream = null;
+    let timerInterval = null;
+    let seconds = 0;
+
     pc.ontrack = e => {
       document.getElementById('remote-audio').srcObject = e.streams[0];
-      document.getElementById('status').textContent = 'Разговор идет!';
+      const st = document.getElementById('status');
+      st.textContent = 'Разговор идет';
+      st.classList.add('active');
+      startTimer();
     };
 
+    function startTimer() {
+      if (timerInterval) return;
+      const timerEl = document.getElementById('timer');
+      timerEl.style.display = 'block';
+      timerInterval = setInterval(() => {
+        seconds++;
+        const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+        const s = String(seconds % 60).padStart(2, '0');
+        timerEl.textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
     async function initMic() {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      stream.getTracks().forEach(track => pc.addTrack(track, stream));
+      if (localStream) return;
+      localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    }
+
+    function toggleMute() {
+      if (!localStream) return alert('Сначала начните звонок');
+      const track = localStream.getAudioTracks()[0];
+      track.enabled = !track.enabled;
+      const btn = document.getElementById('mute-btn');
+      if (track.enabled) {
+        btn.textContent = 'Микрофон: ВКЛ';
+        btn.classList.remove('muted');
+      } else {
+        btn.textContent = 'Микрофон: ВЫКЛ';
+        btn.classList.add('muted');
+      }
     }
 
     function waitIce() {
@@ -77,16 +222,16 @@
 
     async function createOffer() {
       try {
-        document.getElementById('status').textContent = 'Запрос микрофона...';
+        setStatus('Запрос микрофона...');
         await initMic();
-        document.getElementById('status').textContent = 'Генерация кода...';
+        setStatus('Генерация кода...');
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await waitIce();
         document.getElementById('offer-out').value = btoa(JSON.stringify(pc.localDescription));
-        document.getElementById('status').textContent = 'Код готов! Отправьте его другу';
+        setStatus('Код готов! Отправьте другу');
       } catch (e) {
-        document.getElementById('status').textContent = 'Ошибка: ' + e.message;
+        setStatus('Ошибка: ' + e.message);
       }
     }
 
@@ -94,16 +239,16 @@
       try {
         const raw = document.getElementById('offer-in').value.trim();
         if (!raw) return alert('Вставьте код от друга!');
-        document.getElementById('status').textContent = 'Создание ответа...';
+        setStatus('Создание ответа...');
         await initMic();
         await pc.setRemoteDescription(JSON.parse(atob(raw)));
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
         await waitIce();
         document.getElementById('answer-out').value = btoa(JSON.stringify(pc.localDescription));
-        document.getElementById('status').textContent = 'Ответ готов! Отправьте обратно';
+        setStatus('Ответ готов! Отправьте обратно');
       } catch (e) {
-        document.getElementById('status').textContent = 'Ошибка: ' + e.message;
+        setStatus('Ошибка: ' + e.message);
       }
     }
 
@@ -112,17 +257,31 @@
         const raw = document.getElementById('answer-in').value.trim();
         if (!raw) return alert('Вставьте ответ от друга!');
         await pc.setRemoteDescription(JSON.parse(atob(raw)));
-        document.getElementById('status').textContent = 'Соединение установлено!';
+        setStatus('Соединение установлено!');
       } catch (e) {
-        document.getElementById('status').textContent = 'Ошибка: ' + e.message;
+        setStatus('Ошибка: ' + e.message);
       }
+    }
+
+    function setStatus(text) {
+      document.getElementById('status').textContent = text;
     }
 
     function copyText(id) {
       const el = document.getElementById(id);
       if (!el.value) return;
       navigator.clipboard.writeText(el.value);
-      alert('Скопировано!');
+      setStatus('Скопировано в буфер!');
+    }
+
+    async function pasteText(id) {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById(id).value = text;
+        setStatus('Код вставлен!');
+      } catch (e) {
+        alert('Разрешите вставку из буфера или вставьте вручную');
+      }
     }
   </script>
 </body>
