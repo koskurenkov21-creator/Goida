@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Прямые звонки</title>
+  <title>Прямые звонки и чат</title>
   <link rel="manifest" href="manifest.json">
   <script>
     if ('serviceWorker' in navigator) {
@@ -31,17 +31,14 @@
       margin: 0 auto;
       padding: 16px;
     }
-    .header {
-      text-align: center;
-      padding: 12px 0 18px;
-    }
-    .header h2 { margin: 0 0 6px; font-size: 22px; }
+    .header { text-align: center; padding: 8px 0 14px; }
+    .header h2 { margin: 0 0 6px; font-size: 20px; }
     .status-badge {
       display: inline-block;
       background: var(--card);
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 20px;
-      font-size: 13px;
+      font-size: 12px;
       color: var(--muted);
       border: 1px solid #334155;
     }
@@ -51,79 +48,126 @@
       background: rgba(16, 185, 129, 0.1);
     }
     #timer {
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
       text-align: center;
-      margin: 8px 0 16px;
+      margin: 6px 0 12px;
       font-variant-numeric: tabular-nums;
       display: none;
     }
     .card {
       background: var(--card);
-      padding: 16px;
+      padding: 14px;
       border-radius: 16px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       border: 1px solid #334155;
     }
     .card-title {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       color: var(--muted);
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       text-transform: uppercase;
       letter-spacing: 0.5px;
     }
-    .row {
-      display: flex;
-      gap: 8px;
-      margin: 8px 0;
-    }
+    .row { display: flex; gap: 8px; margin: 8px 0; }
     input {
       flex: 1;
       background: var(--input);
       color: var(--text);
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px;
       font-size: 13px;
       outline: none;
     }
     input:focus { border-color: var(--primary); }
     button {
       width: 100%;
-      padding: 13px;
+      padding: 12px;
       border: none;
       border-radius: 12px;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 600;
       color: white;
       cursor: pointer;
-      transition: opacity 0.15s;
     }
     button:active { opacity: 0.8; }
-    .btn-small {
-      width: auto;
-      padding: 0 14px;
-      font-size: 13px;
-      background: #334155;
-    }
+    .btn-small { width: auto; padding: 0 14px; font-size: 13px; background: #334155; }
     .btn-blue { background: var(--primary); }
     .btn-green { background: var(--success); }
     .btn-red { background: var(--danger); }
-    .btn-mute { background: #334155; margin-bottom: 10px; }
+    .btn-mute { background: #334155; }
     .btn-mute.muted { background: var(--warning); color: #000; }
-    .controls { display: flex; gap: 10px; margin-top: 8px; }
+    .controls { display: flex; gap: 10px; margin-bottom: 12px; }
+
+    /* Стили чата */
+    #chat-box {
+      height: 180px;
+      overflow-y: auto;
+      background: var(--input);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .msg {
+      max-width: 80%;
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.4;
+      word-wrap: break-word;
+    }
+    .msg.me {
+      align-self: flex-end;
+      background: var(--primary);
+      color: white;
+      border-bottom-right-radius: 4px;
+    }
+    .msg.peer {
+      align-self: flex-start;
+      background: #334155;
+      color: var(--text);
+      border-bottom-left-radius: 4px;
+    }
+    .msg-time {
+      display: block;
+      font-size: 10px;
+      opacity: 0.7;
+      margin-top: 3px;
+      text-align: right;
+    }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <h2>Прямые звонки</h2>
+    <h2>Прямые звонки и чат</h2>
     <div id="status" class="status-badge">Готов к работе</div>
   </div>
 
   <div id="timer">00:00</div>
 
+  <div class="controls">
+    <button id="mute-btn" class="btn-mute" onclick="toggleMute()">Микрофон: ВКЛ</button>
+    <button class="btn-red" onclick="location.reload()">Сброс</button>
+  </div>
+
+  <!-- Блок чата -->
+  <div class="card">
+    <div class="card-title">Чат (работает после соединения)</div>
+    <div id="chat-box"></div>
+    <div class="row" style="margin-bottom: 0;">
+      <input type="text" id="chat-input" placeholder="Написать сообщение..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button class="btn-small btn-blue" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+
+  <!-- Блок 1 -->
   <div class="card">
     <div class="card-title">1. Позвонить другу</div>
     <button class="btn-blue" onclick="createOffer()">Создать код вызова</button>
@@ -138,6 +182,7 @@
     <button class="btn-blue" onclick="acceptAnswer()">Соединить</button>
   </div>
 
+  <!-- Блок 2 -->
   <div class="card">
     <div class="card-title">2. Принять звонок</div>
     <div class="row">
@@ -151,11 +196,6 @@
     </div>
   </div>
 
-  <div class="controls">
-    <button id="mute-btn" class="btn-mute" onclick="toggleMute()">Микрофон: ВКЛ</button>
-    <button class="btn-red" onclick="location.reload()">Сброс</button>
-  </div>
-
   <audio id="remote-audio" autoplay playsinline></audio>
 
   <script>
@@ -164,8 +204,79 @@
     });
 
     let localStream = null;
+    let dataChannel = null;
     let timerInterval = null;
     let seconds = 0;
+
+    // Запрос разрешения на системные уведомления при первом клике
+    function requestNotifyPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    // Встроенный звуковой сигнал уведомления (без внешних файлов)
+    function playNotifySound() {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.25);
+      } catch (e) {}
+      if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+    }
+
+    // Показ уведомления при новом сообщении
+    function notifyNewMessage(text) {
+      playNotifySound();
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification('Новое сообщение', { body: text });
+      }
+    }
+
+    // Настройка канала чата
+    function setupDataChannel(channel) {
+      dataChannel = channel;
+      dataChannel.onopen = () => setStatus('Связь и чат активны!');
+      dataChannel.onmessage = e => {
+        appendMessage(e.data, 'peer');
+        notifyNewMessage(e.data);
+      };
+    }
+
+    // Прием канала чата от звонящего
+    pc.ondatachannel = e => setupDataChannel(e.channel);
+
+    function sendMessage() {
+      const input = document.getElementById('chat-input');
+      const text = input.value.trim();
+      if (!text) return;
+      if (!dataChannel || dataChannel.readyState !== 'open') {
+        return alert('Сначала установите соединение с другом!');
+      }
+      dataChannel.send(text);
+      appendMessage(text, 'me');
+      input.value = '';
+    }
+
+    function appendMessage(text, who) {
+      const box = document.getElementById('chat-box');
+      const div = document.createElement('div');
+      div.className = 'msg ' + who;
+      const now = new Date();
+      const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+      div.innerHTML = `${text.replace(/</g, '&lt;')}<span class="msg-time">${time}</span>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
 
     pc.ontrack = e => {
       document.getElementById('remote-audio').srcObject = e.streams[0];
@@ -207,82 +318,3 @@
       }
     }
 
-    function waitIce() {
-      return new Promise(resolve => {
-        if (pc.iceGatheringState === 'complete') return resolve();
-        const timer = setTimeout(resolve, 1500);
-        pc.onicegatheringstatechange = () => {
-          if (pc.iceGatheringState === 'complete') {
-            clearTimeout(timer);
-            resolve();
-          }
-        };
-      });
-    }
-
-    async function createOffer() {
-      try {
-        setStatus('Запрос микрофона...');
-        await initMic();
-        setStatus('Генерация кода...');
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await waitIce();
-        document.getElementById('offer-out').value = btoa(JSON.stringify(pc.localDescription));
-        setStatus('Код готов! Отправьте другу');
-      } catch (e) {
-        setStatus('Ошибка: ' + e.message);
-      }
-    }
-
-    async function createAnswer() {
-      try {
-        const raw = document.getElementById('offer-in').value.trim();
-        if (!raw) return alert('Вставьте код от друга!');
-        setStatus('Создание ответа...');
-        await initMic();
-        await pc.setRemoteDescription(JSON.parse(atob(raw)));
-        const answer = await pc.createAnswer();
-        await pc.setLocalDescription(answer);
-        await waitIce();
-        document.getElementById('answer-out').value = btoa(JSON.stringify(pc.localDescription));
-        setStatus('Ответ готов! Отправьте обратно');
-      } catch (e) {
-        setStatus('Ошибка: ' + e.message);
-      }
-    }
-
-    async function acceptAnswer() {
-      try {
-        const raw = document.getElementById('answer-in').value.trim();
-        if (!raw) return alert('Вставьте ответ от друга!');
-        await pc.setRemoteDescription(JSON.parse(atob(raw)));
-        setStatus('Соединение установлено!');
-      } catch (e) {
-        setStatus('Ошибка: ' + e.message);
-      }
-    }
-
-    function setStatus(text) {
-      document.getElementById('status').textContent = text;
-    }
-
-    function copyText(id) {
-      const el = document.getElementById(id);
-      if (!el.value) return;
-      navigator.clipboard.writeText(el.value);
-      setStatus('Скопировано в буфер!');
-    }
-
-    async function pasteText(id) {
-      try {
-        const text = await navigator.clipboard.readText();
-        document.getElementById(id).value = text;
-        setStatus('Код вставлен!');
-      } catch (e) {
-        alert('Разрешите вставку из буфера или вставьте вручную');
-      }
-    }
-  </script>
-</body>
-</html>
